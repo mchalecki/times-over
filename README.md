@@ -1,35 +1,67 @@
-# TimesOver
+# Time’s Over
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 8.0.4.
+Imprezowa gra słowna w stylu *Time’s Up!* w architekturze **multi-device frontend + backend** z trwałą bazą SQLite, synchronizacją na żywo (SSE), korektami human-in-the-loop oraz ekranem statystyk po grze.
 
-## Development server
+## Najważniejsze cechy
 
-Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The app will automatically reload if you change any of the source files.
+- **Bez kont i logowania**: gracze dołączają do pokoju 4-znakowym kodem, linkiem lub kodem QR, wpisując jedynie jak chcą się przedstawiać. Odświeżenie przeglądarki natychmiast przywraca sesję.
+- **Każdy wpisuje hasła ze swojego telefonu**: hasła zapisywane są w SQLite razem z autorem (`author_player_id`), bez ujawniania cudzych haseł.
+- **Tryb hybrydowy**: podczas gry można przekazywać jeden telefon z rąk do rąk **lub** przejmować kolejne tury na telefonie aktualnie prezentującej osoby. Tajne hasło trafia wyłącznie na ekran prezentującego (zero spoilerów u pozostałych graczy).
+- **Brak sztywnych zasad rund w UI**: aplikacja nie narzuca treści zasad poszczególnych rund — rundy pozostają uniwersalne (`Runda 1`, `Runda 2`, `Runda 3`…).
+- **Human-in-the-loop**: pełna elastyczność korygowania wyników każdego hasła w podsumowaniu tury oraz przez przycisk **Popraw poprzednią turę** (również na ekranie podsumowania rundy przed startem kolejnej).
+- **Statystyki i wizualizacje po grze**: najtrudniejsze hasła (skipy i timeouty), czyje hasła były najtrudniejsze, najszybsze odgadnięcia, tempo rund, statystyki prezentujących oraz eksport JSON.
+- **Pojedynczy kontener pod Coolify**: FastAPI (Python 3.15 + `uv`) serwuje jednocześnie API/SSE oraz zbudowany frontend React + Vite, z jednym wolumenem `/data` na bazę SQLite.
 
-## Code scaffolding
+## Struktura monorepo
 
-Run `ng generate component component-name` to generate a new component. You can also use `ng generate directive|pipe|service|class|guard|interface|enum|module`.
+```text
+times-over/
+├── backend/                  # Python 3.15 + uv + FastAPI + SQLite WAL + SSE
+│   └── README.md             # Dokumentacja backendu
+├── frontend/                 # React 19 + Vite + TypeScript (PL/EN)
+│   └── README.md             # Dokumentacja frontendu
+├── docs/                     # Koncept gry, architektura, API, Coolify, ADR-y
+├── AGENTS.md                 # Wytyczne dla agentów AI
+├── Dockerfile                # Wielostopniowy obraz produkcyjny (Node 24 -> Python 3.15)
+├── docker-compose.yml        # Gotowy plik deploymentu dla Coolify
+├── docker-compose.local.yml  # Override z portem 8080:8080 do testów lokalnych
+└── Makefile                  # Skróty komend dev/build/test/lint
+```
 
-## Build
+## Szybki start lokalny
 
-Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory. Use the `--prod` flag for a production build.
+Wymagania: [`uv`](https://docs.astral.sh/uv/) (Python 3.15 pobierze się automatycznie) oraz Node.js 20+.
 
-## Running unit tests
+```bash
+# 1. Instalacja zależności
+make install
 
-Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
+# 2. Terminal 1 — backend (http://127.0.0.1:8080)
+make dev-backend
 
-## Running end-to-end tests
+# 3. Terminal 2 — frontend z proxy /api (http://localhost:5173)
+make dev-frontend
+```
 
-Run `ng e2e` to execute the end-to-end tests via [Protractor](http://www.protractortest.org/).
+## Testy i linting
 
-## Further help
+```bash
+make lint
+make test
+make build
+```
 
-To get more help on the Angular CLI use `ng help` or go check out the [Angular CLI README](https://github.com/angular/angular-cli/blob/master/README.md).
+## Deployment na Coolify
 
-## Interface translations
+Repozytorium jest gotowe do wdrożenia na Coolify zarówno przez **Docker Compose** (`docker-compose.yml`), jak i przez **Dockerfile** (`Dockerfile`). Wystarczy:
+1. Wskazać repozytorium w Coolify i wybrać **Docker Compose** (port aplikacji `8080`).
+2. Upewnić się, że wolumen `times_over_data` jest zamontowany pod `/data` (zdefiniowany już w `docker-compose.yml`).
 
-The app uses ngx-translate and starts in Polish. Each language has a JSON catalog in
-`src/app/i18n/`. To add a language, copy `pl.json`, translate its values, keep the
-keys and named placeholders (such as `{{number}}`), and set `languageName` to the
-language's own name. Import the catalog and register its language code in
-`language.service.ts`. The settings menu lists registered catalogs automatically.
+Szczegółowa instrukcja (w tym kopie zapasowe SQLite i obsługa SSE pod Traefikiem): [docs/deployment-coolify.md](docs/deployment-coolify.md).
+
+## Dokumentacja
+
+- [backend/README.md](backend/README.md) — backend Python 3.15 / `uv` / SQLite
+- [frontend/README.md](frontend/README.md) — frontend React / Vite / i18n / design system
+- [docs/README.md](docs/README.md) — spis dokumentacji gry, architektury, API i decyzji (ADR)
+- [AGENTS.md](AGENTS.md) — instrukcje i niezmienniki dla agentów AI
